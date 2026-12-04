@@ -1,13 +1,29 @@
 // Covers the per-IP rate limit on the real Rate Limiting bindings vitest.config.ts provides.
 // Habits and progress have tighter limits of their own; /health is never limited.
 
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { Hono } from 'hono';
 import { env as workerEnv } from 'cloudflare:workers';
 import type { AppEnv } from '../../types/index.js';
 import { rateLimit } from '../rateLimit.js';
 import { errorHandler } from '../errorHandler.js';
 import { takeConsole } from '../../tests/setup.js';
+
+const RATE_LIMIT_PERIOD_MS = 60_000;
+const WINDOW_SAFETY_MARGIN_MS = 3_000;
+
+/**
+ * workerd's local Rate Limiting binding counts in fixed 60-second UTC windows.
+ * If the suite starts right before `:00.000`, the bucket resets mid-loop and
+ * the 101st request succeeds instead of returning 429.
+ */
+async function waitPastMinuteBoundary() {
+  const remainingMs =
+    RATE_LIMIT_PERIOD_MS - (Date.now() % RATE_LIMIT_PERIOD_MS);
+  if (remainingMs < WINDOW_SAFETY_MARGIN_MS) {
+    await new Promise((resolve) => setTimeout(resolve, remainingMs + 100));
+  }
+}
 
 const env = {
   ENVIRONMENT: 'test',
@@ -43,6 +59,8 @@ function expectRejectedLogs(count: number) {
 }
 
 describe('rateLimit', () => {
+  beforeAll(waitPastMinuteBoundary);
+
   it('allows 100 API requests a minute from one IP, then answers 429', async () => {
     const statuses = await send('/api/v1/achievements', '10.0.0.1', 101);
 
