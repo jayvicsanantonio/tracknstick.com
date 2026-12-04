@@ -1,7 +1,7 @@
 // Exercises the chat route's per-user rate limit with a real local limiter.
 // The limiter is the Rate Limiting binding vitest.config.ts gives the workers project.
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { env as workerEnv } from 'cloudflare:workers';
 import { Hono } from 'hono';
 import type { AppEnv } from '../../types/index.js';
@@ -9,6 +9,17 @@ import { mockAuthentication, takeConsole } from '../../tests/setup.js';
 import { chatRoutes } from '../chat.js';
 import * as chatService from '../../services/chat.service.js';
 import { errorHandler } from '../../middlewares/errorHandler.js';
+
+const RATE_LIMIT_PERIOD_MS = 60_000;
+const WINDOW_SAFETY_MARGIN_MS = 3_000;
+
+async function waitPastMinuteBoundary() {
+  const remainingMs =
+    RATE_LIMIT_PERIOD_MS - (Date.now() % RATE_LIMIT_PERIOD_MS);
+  if (remainingMs < WINDOW_SAFETY_MARGIN_MS) {
+    await new Promise((resolve) => setTimeout(resolve, remainingMs + 100));
+  }
+}
 
 // Only the model call is stubbed: the rest of the AI SDK, and the Workers AI
 // provider that builds the model, are the real ones.
@@ -23,6 +34,8 @@ vi.mock('ai', async (importOriginal) => ({
 const REQUESTS_PER_MINUTE = 10;
 
 describe('chat route rate limit', () => {
+  beforeAll(waitPastMinuteBoundary);
+
   const env = {
     ENVIRONMENT: 'test',
     CLERK_SECRET_KEY: 'test-clerk-key',

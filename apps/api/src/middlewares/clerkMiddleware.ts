@@ -5,7 +5,8 @@ import { createClerkClient } from '@clerk/backend';
 import type { Context, Next } from 'hono';
 import type { AuthContext } from '../types/index.js';
 import { getSecurityConfig } from '../config/security.js';
-import { UnauthorizedError } from '../utils/errors.js';
+import { resolveCanonicalUserId } from '../services/identity.service.js';
+import { BaseError, UnauthorizedError } from '../utils/errors.js';
 import logger from '../utils/logger.js';
 import type { AppEnv } from '../types/index.js';
 
@@ -27,6 +28,8 @@ export const clerkMiddleware = () => async (c: Context<AppEnv>, next: Next) => {
     const clerkClient = createClerkClient({
       secretKey: c.env.CLERK_SECRET_KEY,
     });
+
+    let externalUserId: string;
 
     try {
       // Use Clerk's authenticateRequest method (recommended for HTTP requests)
@@ -62,26 +65,7 @@ export const clerkMiddleware = () => async (c: Context<AppEnv>, next: Next) => {
         });
       }
 
-      // User enrichment decision: Keep authentication context minimal for performance
-      // The basic JWT claims (userId, sessionId) plus security metadata provide
-      // sufficient context for this habit tracking API without additional API calls
-
-      // Extract the verified user id and a correlation id
-      const authContext: AuthContext = {
-        userId: auth.userId,
-        requestId: generateRequestId(),
-      };
-
-      // Set authenticated context in request
-      c.set('auth', authContext);
-
-      logger.debug('Authentication successful', {
-        userId: auth.userId,
-        path: c.req.path,
-        method: c.req.method,
-      });
-
-      await next();
+      externalUserId = auth.userId;
     } catch (authError: unknown) {
       if (authError instanceof UnauthorizedError) throw authError;
 
@@ -94,8 +78,36 @@ export const clerkMiddleware = () => async (c: Context<AppEnv>, next: Next) => {
             : 'Unknown authentication error',
       });
     }
+
+    // Resolve this Clerk user ID onto the canonical users.clerk_user_id shared across apps.
+    const canonicalUserId = c.env.DB
+      ? await resolveCanonicalUserId(
+          c.env.DB,
+          clerkClient,
+          'tracknstick',
+          externalUserId
+        )
+      : externalUserId;
+
+    const authContext: AuthContext = {
+      userId: canonicalUserId,
+      externalUserId,
+      requestId: generateRequestId(),
+    };
+
+    // Set authenticated context in request
+    c.set('auth', authContext);
+
+    logger.debug('Authentication successful', {
+      userId: canonicalUserId,
+      externalUserId,
+      path: c.req.path,
+      method: c.req.method,
+    });
+
+    await next();
   } catch (error: unknown) {
-    if (error instanceof UnauthorizedError) {
+    if (error instanceof BaseError) {
       throw error;
     }
 

@@ -106,10 +106,24 @@ export function createTestEnv() {
   return { app, env };
 }
 
+interface MockClerkEmail {
+  id: string;
+  emailAddress: string;
+  verification: { status: string } | null;
+}
+
 // Mock Clerk state - must be prefixed with 'mock' for Vitest
 const mockClerkState = {
   userId: 'test-user-123',
   isAuthenticated: true,
+  usersById: new Map<
+    string,
+    {
+      primaryEmailAddressId?: string | null;
+      emailAddresses: MockClerkEmail[];
+    }
+  >(),
+  userLookupError: null as Error | null,
 };
 
 // Mock the Clerk SDK verification at the top level
@@ -140,6 +154,19 @@ vi.mock('@clerk/backend', () => {
           }),
         });
       },
+      users: {
+        getUser: (userId: string) => {
+          if (mockClerkState.userLookupError) {
+            return Promise.reject(mockClerkState.userLookupError);
+          }
+          const profile = mockClerkState.usersById.get(userId);
+          return Promise.resolve({
+            id: userId,
+            primaryEmailAddressId: profile?.primaryEmailAddressId ?? null,
+            emailAddresses: profile?.emailAddresses ?? [],
+          });
+        },
+      },
     }),
   };
 });
@@ -149,10 +176,39 @@ vi.mock('@clerk/backend', () => {
  */
 export function mockAuthentication(
   userId = 'test-user-123',
-  authenticated = true
+  authenticated = true,
+  options?: {
+    verifiedEmails?: string[];
+    unverifiedEmails?: string[];
+  }
 ) {
   mockClerkState.userId = userId;
   mockClerkState.isAuthenticated = authenticated;
+  mockClerkState.userLookupError = null;
+  if (options) {
+    const emailAddresses: MockClerkEmail[] = [
+      ...(options.verifiedEmails ?? []).map((emailAddress, index) => ({
+        id: `em_v_${index}`,
+        emailAddress,
+        verification: { status: 'verified' },
+      })),
+      ...(options.unverifiedEmails ?? []).map((emailAddress, index) => ({
+        id: `em_u_${index}`,
+        emailAddress,
+        verification: { status: 'unverified' },
+      })),
+    ];
+    mockClerkState.usersById.set(userId, {
+      primaryEmailAddressId:
+        emailAddresses.find((e) => e.verification?.status === 'verified')?.id ??
+        null,
+      emailAddresses,
+    });
+  }
+}
+
+export function mockClerkUserLookupError(error: Error | null) {
+  mockClerkState.userLookupError = error;
 }
 
 /**

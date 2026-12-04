@@ -5,10 +5,12 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { D1Database } from '@cloudflare/workers-types';
 import type { ZodType } from 'zod';
 import {
+  accountLinksResponseSchema,
   achievementListResponseSchema,
   achievementStatsResponseSchema,
   checkAchievementsResponseSchema,
   createHabitResponseSchema,
+  createLinkCodeResponseSchema,
   deleteHabitResponseSchema,
   earnedAchievementsResponseSchema,
   errorResponseSchema,
@@ -330,6 +332,22 @@ describe('API responses match the contracts package', () => {
       expect(res.status).toBe(200);
       expect(res.body.recentAchievements.length).toBeGreaterThan(0);
       expectToMatchContract(achievementStatsResponseSchema, res.body);
+    });
+  });
+
+  describe('account linking', () => {
+    it('GET /account/links', async () => {
+      const res = await call('GET', '/api/v1/account/links');
+
+      expect(res.status).toBe(200);
+      expectToMatchContract(accountLinksResponseSchema, res.body);
+    });
+
+    it('POST /account/link-code', async () => {
+      const res = await call('POST', '/api/v1/account/link-code');
+
+      expect(res.status).toBe(201);
+      expectToMatchContract(createLinkCodeResponseSchema, res.body);
     });
   });
 });

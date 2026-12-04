@@ -2,15 +2,17 @@
 // Houses Clerk account actions, Appearance (System / Light / Dark), Haptics & Sound toggles,
 // and app info — replacing the website header controls and mobile copyright footer.
 
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import { useClerk, useUser } from '@clerk/clerk-react';
 import {
   ChevronRight,
+  Link2,
   LogOut,
   Smartphone,
   UserCog,
   Volume2,
 } from 'lucide-react';
+import AccountLinkDialog from '@/features/layout/components/AccountLinkDialog';
 import { DialogDescription, DialogTitle } from '@shared/components/ui/dialog';
 import IosSheet from '@shared/components/ui/ios-sheet';
 import IosSegmentedControl from '@shared/components/ui/ios-segmented-control';
@@ -55,6 +57,7 @@ const ProfileSettingsSheet = memo(function ProfileSettingsSheet({
   } = usePreferences();
   const { user } = useUser();
   const clerk = useClerk();
+  const [linkDialogOpen, setLinkDialogOpen] = useState(false);
   const year = new Date().getFullYear();
 
   const fullName =
@@ -140,6 +143,30 @@ const ProfileSettingsSheet = memo(function ProfileSettingsSheet({
                 </span>
                 <span className="flex-1 text-[16px] text-(--color-foreground)">
                   Manage Account
+                </span>
+                <ChevronRight
+                  aria-hidden="true"
+                  className="size-4 text-(--color-text-secondary)/70"
+                />
+              </button>
+            </IosHapticTarget>
+
+            <div className="ml-14 h-[0.5px] bg-(--color-border-primary)/60" />
+
+            <IosHapticTarget className="block w-full">
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic('light');
+                  setLinkDialogOpen(true);
+                }}
+                className="flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left transition-colors active:bg-(--color-active-surface)/50"
+              >
+                <span className="flex size-7 items-center justify-center rounded-lg bg-(--color-brand-primary)/15 text-(--color-brand-primary)">
+                  <Link2 aria-hidden="true" className="size-4" />
+                </span>
+                <span className="flex-1 text-[16px] text-(--color-foreground)">
+                  Sync with PokéHabit
                 </span>
                 <ChevronRight
                   aria-hidden="true"
@@ -261,6 +288,10 @@ const ProfileSettingsSheet = memo(function ProfileSettingsSheet({
           Track N&apos; Stick · © {year}
         </p>
       </div>
+      <AccountLinkDialog
+        open={linkDialogOpen}
+        onOpenChange={setLinkDialogOpen}
+      />
     </IosSheet>
   );
 });

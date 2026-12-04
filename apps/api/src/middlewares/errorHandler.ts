@@ -140,6 +140,9 @@ const PUBLIC_MESSAGE: Record<string, string> = {
   forbidden: 'Access denied',
   too_many_requests: 'Too many requests',
   conflict: 'Resource already exists',
+  invalid_link_code: 'Link code is invalid or expired',
+  link_conflict: 'Unable to link accounts due to an existing link conflict',
+  service_unavailable: 'Service temporarily unavailable',
   database_error: 'Internal server error',
 };
 

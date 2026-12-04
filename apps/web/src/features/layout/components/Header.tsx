@@ -2,9 +2,10 @@
 // and a Liquid Glass navigation & actions toolbar visually matching the phone tab bar.
 
 import { SignedOut, UserButton } from '@clerk/clerk-react';
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { MessageCircle } from 'lucide-react';
+import { Link2, MessageCircle } from 'lucide-react';
+import AccountLinkDialog from './AccountLinkDialog';
 import MiscellaneousIcons from '@/icons/miscellaneous';
 import { Button } from '@shared/components/ui/button';
 import IconNavLink from './IconNavLink';
@@ -25,6 +26,7 @@ const PILL = 'ios-liquid-glass flex h-14 items-center rounded-full p-1.5';
 const Header = memo(function Header() {
   const { toggleMode } = useTheme();
   const { toggleShowAddHabitDialog } = useHabitsContext();
+  const [linkDialogOpen, setLinkDialogOpen] = useState(false);
 
   return (
     <header className="sticky top-0 z-40 hidden sm:block">
@@ -124,6 +126,17 @@ const Header = memo(function Header() {
               <Button
                 variant="ghost"
                 size="icon"
+                onClick={() => setLinkDialogOpen(true)}
+                aria-label="Sync with PokéHabit"
+                title="Sync with PokéHabit"
+                className="size-11 rounded-full bg-(--color-brand-primary)/10 text-(--color-brand-primary) shadow-none transition-[transform,background-color] hover:bg-(--color-brand-primary)/18 hover:text-(--color-brand-primary) active:scale-92 sm:size-11"
+              >
+                <Link2 aria-hidden="true" className="size-[19px]" />
+              </Button>
+
+              <Button
+                variant="ghost"
+                size="icon"
                 onClick={toggleMode}
                 aria-label="Toggle Theme"
                 className="size-11 rounded-full bg-(--color-brand-primary)/10 text-(--color-brand-primary) shadow-none transition-[transform,background-color] hover:bg-(--color-brand-primary)/18 hover:text-(--color-brand-primary) active:scale-92 sm:size-11"
@@ -200,6 +213,10 @@ const Header = memo(function Header() {
           </SignedOut>
         </div>
       </div>
+      <AccountLinkDialog
+        open={linkDialogOpen}
+        onOpenChange={setLinkDialogOpen}
+      />
     </header>
   );
 });
