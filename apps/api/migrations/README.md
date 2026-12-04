@@ -28,6 +28,10 @@ fails if a file here is not named like `0002_add_something.sql`.
 - `0007_settle_hidden_achievements.sql` - Retires Perfectionist, Minimalist,
   Variety Seeker and the second Habit Architect, and gives Habit Guru and
   Habit Legend clear targets.
+- `0008_shared_identity_and_habit_extensions.sql` - Adds `user_identities`,
+  `user_verified_emails`, and `account_link_codes` for cross-Clerk canonical
+  identity linking with PokéHabit, plus nullable/defaulted `habits.category`
+  and `habits.poke_icon` columns.
 
 ## Changing the Schema
 

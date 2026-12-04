@@ -103,18 +103,21 @@ export const getHabitsForDate = async (
   db: D1Database
 ) => {
   try {
+    const safeZone = isValidTimeZone(timeZone) ? timeZone : 'UTC';
     const utcDate = new Date(date);
     const formatter = new Intl.DateTimeFormat('en-US', {
-      timeZone,
+      timeZone: safeZone,
       weekday: 'short',
     });
     const dayOfWeek = formatter.format(utcDate);
+    const dayBounds = getLocaleStartEnd(utcDate, safeZone);
 
     const habits = await habitRepository.getHabitsByDate(
       db,
       userId,
       date,
-      dayOfWeek
+      dayOfWeek,
+      dayBounds
     );
 
     if (!habits || habits.length === 0) {

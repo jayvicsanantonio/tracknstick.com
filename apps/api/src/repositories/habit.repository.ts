@@ -121,12 +121,19 @@ export async function getHabitsByDate(
   db: D1Database,
   userId: string,
   date: string,
-  dayOfWeek: string
+  dayOfWeek: string,
+  dayBounds?: { localeStartISO: string; localeEndISO: string }
 ): Promise<HabitRow[]> {
   // Ensure user exists
   await ensureUserExists(db, userId);
 
-  // Get habits active on the given date (exclude soft deleted)
+  const startUpperBound = dayBounds?.localeEndISO ?? date;
+  const endLowerBound = dayBounds?.localeStartISO ?? date;
+
+  // Get habits active on the given date (exclude soft deleted).
+  // Comparing start_date against the local end of day and end_date against the
+  // local start of day accepts both Track N' Stick's local-midnight UTC dates
+  // and PokéHabit's UTC-noon dates identically across time zones.
   const habits = await db
     .prepare(
       `
@@ -140,8 +147,8 @@ export async function getHabitsByDate(
     )
     .bind(
       userId,
-      date,
-      date,
+      startUpperBound,
+      endLowerBound,
       `%${dayOfWeek},%`, // Pattern: "Fri," (beginning or middle)
       `%,${dayOfWeek},%`, // Pattern: ",Fri," (middle)
       `%,${dayOfWeek}`, // Pattern: ",Fri" (end)

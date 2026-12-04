@@ -85,6 +85,7 @@ describe('clerkMiddleware', () => {
 
       expect(mockContext.set).toHaveBeenCalledWith('auth', {
         userId: 'user_123',
+        externalUserId: 'user_123',
         requestId: expect.stringMatching(/^req_\d+_/),
       });
 

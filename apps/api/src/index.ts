@@ -13,6 +13,7 @@ import logger from './utils/logger.js';
 import { habitRoutes } from './routes/habits.js';
 import progressRoutes from './routes/progress.js';
 import { achievementRoutes } from './routes/achievements.js';
+import { accountRoutes } from './routes/account.js';
 import { chatRoutes } from './routes/chat.js';
 import { healthRoutes } from './routes/health.js';
 import { errorHandler } from './middlewares/errorHandler.js';
@@ -54,6 +55,7 @@ app.use('*', async (c, next) => {
 });
 
 // Set up API routes
+app.route('/api/v1/account', accountRoutes);
 app.route('/api/v1/habits', habitRoutes);
 app.route('/api/v1/progress', progressRoutes);
 app.route('/api/v1/achievements', achievementRoutes);

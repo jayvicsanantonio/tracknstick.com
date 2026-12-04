@@ -43,8 +43,8 @@ export class ForbiddenError extends BaseError {
 }
 
 export class ConflictError extends BaseError {
-  constructor(message = 'Resource already exists') {
-    super(message, 409, 'conflict');
+  constructor(message = 'Resource already exists', code = 'conflict') {
+    super(message, 409, code);
   }
 }
 
@@ -53,6 +53,12 @@ export class RateLimitError extends BaseError {
     // 'too_many_requests' is the code that has always gone over the wire;
     // the class previously disagreed with the handler that emitted it.
     super(message, 429, 'too_many_requests');
+  }
+}
+
+export class ServiceUnavailableError extends BaseError {
+  constructor(message = 'Service temporarily unavailable') {
+    super(message, 503, 'service_unavailable');
   }
 }
 

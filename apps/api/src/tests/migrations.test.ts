@@ -60,10 +60,13 @@ describe('migrated database', () => {
 
   it('has the tables the API queries', async () => {
     expect(await namesOf(db, 'table')).toEqual([
+      'account_link_codes',
       'achievements',
       'habits',
       'trackers',
       'user_achievements',
+      'user_identities',
+      'user_verified_emails',
       'users',
     ]);
   });
@@ -72,6 +75,7 @@ describe('migrated database', () => {
     const indexes = await namesOf(db, 'index');
 
     expect(indexes.filter((name) => name.startsWith('idx_'))).toEqual([
+      'idx_account_link_codes_canonical',
       'idx_achievements_category',
       'idx_achievements_key',
       'idx_achievements_type',
@@ -84,6 +88,8 @@ describe('migrated database', () => {
       'idx_user_achievements_achievement_id',
       'idx_user_achievements_earned_at',
       'idx_user_achievements_user_id',
+      'idx_user_identities_canonical',
+      'idx_user_verified_emails_canonical',
       'idx_users_clerk_user_id',
     ]);
   });

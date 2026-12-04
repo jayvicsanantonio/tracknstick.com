@@ -23,10 +23,11 @@ export interface AppEnv {
 }
 
 // Authentication context set by clerkMiddleware.
-// Only the fields something reads live here: every consumer uses userId,
-// and the error/security handlers use requestId for correlation.
+// userId is the canonical users.clerk_user_id shared across apps;
+// externalUserId is the Clerk user ID from this app's Clerk instance.
 export interface AuthContext {
   userId: string;
+  externalUserId?: string;
   requestId: string;
 }
 
